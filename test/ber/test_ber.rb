@@ -151,3 +151,26 @@ class TestBERIdentifiedString < Test::Unit::TestCase
     assert_equal "UTF-8", bis.encoding.name
   end
 end
+
+class TestBERMalformedInput < Test::Unit::TestCase
+  # Truncated or empty-content input must raise Net::BER::BerError, not
+  # NoMethodError/RangeError from unchecked nil values.
+  def test_malformed_input_raises_ber_error
+    [
+      "\x30".b,                         # tag, no length
+      "\x30\x84".b,                     # long-form length, length bytes missing
+      "\x30\x84\x00\x00".b,             # long-form length, truncated
+      "\x30\x05\x02\x01".b,             # content shorter than its length
+      "\x02\x00".b,                     # INTEGER with empty content
+      "\x06\x00".b,                     # OBJECT IDENTIFIER with empty content
+      "\x04\x88\xff\xff\xff\xff\xff\xff\xff\xff".b, # absurd length
+    ].each do |bytes|
+      assert_raise(Net::BER::BerError, bytes.unpack1("H*")) { StringIO.new(bytes).read_ber }
+    end
+  end
+
+  def test_valid_input_still_parses
+    assert_equal 5, StringIO.new(5.to_ber).read_ber
+    assert_equal "", StringIO.new("".to_ber).read_ber
+  end
+end
