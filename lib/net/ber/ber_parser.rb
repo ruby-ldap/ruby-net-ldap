@@ -41,6 +41,8 @@ module Net::BER::BERParser
       s.ber_identifier = id
       s
     elsif object_type == :integer
+      raise Net::BER::BerError, "Invalid BER integer: empty content" if data.nil? || data.empty?
+
       neg = !(data.unpack("C").first & 0x80).zero?
       int = 0
 
@@ -59,7 +61,9 @@ module Net::BER::BERParser
       # BerIdentifiedOid as a subclass of BerIdentifiedArray, to
       # get the ber identifier and also a to_s method that produces
       # the familiar dotted notation.
-      oid = data.unpack("w*")
+      oid = data.to_s.unpack("w*")
+      raise Net::BER::BerError, "Invalid BER object identifier: empty content" if oid.empty?
+
       f = oid.shift
       g = if f < 40
             [0, f]
@@ -134,6 +138,7 @@ module Net::BER::BERParser
   # inside of #read_ber, we no longer return it.
   def read_ber_length
     n = getbyte
+    raise Net::BER::BerError, "Unexpected end of data while reading BER length." if n.nil?
 
     if n <= 0x7f
       n
@@ -143,7 +148,12 @@ module Net::BER::BERParser
       raise Net::BER::BerError, "Invalid BER length 0xFF detected."
     else
       v = 0
-      read(n & 0x7f).each_byte do |b|
+      bytes = read(n & 0x7f)
+      if bytes.nil? || bytes.bytesize != (n & 0x7f)
+        raise Net::BER::BerError, "Unexpected end of data while reading BER length."
+      end
+
+      bytes.each_byte do |b|
         v = (v << 8) + b
       end
 
@@ -175,7 +185,14 @@ module Net::BER::BERParser
       raise Net::BER::BerError,
             "Indeterminite BER content length not implemented."
     end
+    if content_length > 0x7fffffff
+      raise Net::BER::BerError, "BER content length #{content_length} is too large."
+    end
+
     data = read(content_length)
+    if content_length > 0 && (data.nil? || data.bytesize != content_length)
+      raise Net::BER::BerError, "Unexpected end of data: expected #{content_length} bytes of BER content."
+    end
 
     parse_ber_object(syntax, id, data)
   end
