@@ -709,6 +709,23 @@ class TestLDAPConnectionInstrumentation < Test::Unit::TestCase
     assert unread.empty?, "should not have any leftover unread messages"
   end
 
+  def extended_response(*optional_fields)
+    fields = [0.to_ber_enumerated, "".to_ber, "".to_ber, *optional_fields]
+    message = [1.to_ber, fields.to_ber_appsequence(Net::LDAP::PDU::ExtendedResponse)].to_ber_sequence
+    Net::LDAP::PDU.new(message.read_ber(Net::LDAP::AsnSyntax)).extended_response
+  end
+
+  def test_extended_response_optional_fields
+    name = "1.3.6.1.4.1.1466.20037".to_ber_contextspecific(10)
+    value = "value".to_ber_contextspecific(11)
+
+    assert_nil extended_response
+    assert_nil extended_response(name)
+    assert_nil extended_response("".to_ber_contextspecific(10))
+    assert_equal "value", extended_response(value)
+    assert_equal "value", extended_response(name, value)
+  end
+
   def test_ldapwhoami
     ber = Net::BER::BerIdentifiedArray.new([Net::LDAP::ResultCodeSuccess, '', '', 0, 'dn:uid=zerosteiner,ou=users,dc=example,dc=org'])
     ber.ber_identifier = Net::LDAP::PDU::ExtendedResponse

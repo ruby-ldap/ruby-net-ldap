@@ -200,7 +200,10 @@ class Net::LDAP::PDU
       :matchedDN => sequence[1],
       :errorMessage => sequence[2],
     }
-    @extended_response = sequence.length == 3 ? nil : sequence.last
+    # Both responseName [10] and responseValue [11] are optional.
+    value = sequence.last if sequence.length > 3
+    value = nil if value.respond_to?(:ber_identifier) && value.ber_identifier == 0x8a
+    @extended_response = value
   end
   private :parse_extended_response
 
