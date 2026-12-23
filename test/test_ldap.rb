@@ -104,6 +104,19 @@ class TestLDAPInstrumentation < Test::Unit::TestCase
     assert_not_include(@subject.inspect, password)
   end
 
+  def test_obscure_auth_with_escaped_characters
+    ['open"sesame', 'open\\sesame', "open\nsesame", "open\#{sesame}"].each do |password|
+      @subject.auth "joe_user", password
+      assert_not_include(@subject.inspect, "sesame")
+      assert_include(@subject.inspect, '"*******"')
+    end
+  end
+
+  def test_obscure_auth_with_empty_password
+    @subject.auth "joe_user", ""
+    assert_match(/\A#<Net::LDAP:0x/, @subject.inspect)
+  end
+
   def test_encryption
     enc = @subject.encryption('start_tls')
 
