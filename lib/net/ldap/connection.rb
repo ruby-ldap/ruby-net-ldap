@@ -695,7 +695,9 @@ class Net::LDAP::Connection #:nodoc:
   #++
   def delete(args)
     dn = args[:dn] or raise "Unable to delete empty DN"
-    controls   = args.include?(:control_codes) ? args[:control_codes].to_ber_control : nil #use nil so we can compact later
+    # The LDAPMessage controls field is tagged [0] (RFC 4511, section 4.1.1).
+    # Servers may silently ignore it, critical controls included, if it isn't.
+    controls   = args.include?(:control_codes) ? args[:control_codes].to_ber_control.sub(/\A\x30/n, "\xA0".b) : nil #use nil so we can compact later
     message_id = next_msgid
     request    = dn.to_s.to_ber_application_string(Net::LDAP::PDU::DeleteRequest)
 
