@@ -26,4 +26,16 @@ class TestFilterParser < Test::Unit::TestCase
   def test_attr_tag
     assert_kind_of Net::LDAP::Filter, Net::LDAP::Filter::FilterParser.parse("(mail;primary=jane@example.org)")
   end
+
+  def test_all_unescaped_characters
+    value = (0x21..0x7E).map(&:chr).join.delete("()\\\\")
+    assert_equal "(cn=#{value})", Net::LDAP::Filter::FilterParser.parse("(cn=#{value})").to_s
+    assert_equal "(cn=#{value})", Net::LDAP::Filter::FilterParser.parse("cn=#{value}").to_s
+  end
+
+  def test_characters_that_require_escaping
+    ["(cn=a\\)", "(cn=a\\zz)", "(cn=a(b)", "(cn=a\0b)"].each do |filter|
+      assert_raises(Net::LDAP::FilterSyntaxInvalidError) { Net::LDAP::Filter::FilterParser.parse(filter) }
+    end
+  end
 end
