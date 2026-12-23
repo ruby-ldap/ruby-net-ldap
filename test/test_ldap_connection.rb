@@ -653,6 +653,26 @@ class TestLDAPConnectionInstrumentation < Test::Unit::TestCase
     assert_equal "", result.error_message
   end
 
+  def test_modify_ops_converts_values_to_strings
+    strings = Net::LDAP::Connection.modify_ops([[:replace, "a", %w[1000 TRUE FALSE]]])
+    assert_equal strings, Net::LDAP::Connection.modify_ops([[:replace, "a", [1000, true, false]]])
+  end
+
+  def test_add_converts_values_to_strings
+    ber = Net::BER::BerIdentifiedArray.new([Net::LDAP::ResultCodeSuccess, "", ""])
+    ber.ber_identifier = Net::LDAP::PDU::AddResponse
+    packet = nil
+    socket = flexmock("socket")
+    socket.should_receive(:read_ber).and_return([1, ber])
+    socket.should_receive(:write).and_return { |data| packet = data }
+    connection = Net::LDAP::Connection.new(socket: socket)
+
+    connection.add(dn: "uid=a", attributes: { uidNumber: 1000 })
+
+    attribute = ["uidNumber".to_ber, ["1000".to_ber].to_ber_set].to_ber_sequence
+    assert_include packet, attribute
+  end
+
   def test_modify_with_controls
     dacl_flag = 0x4 # DACL_SECURITY_INFORMATION
     control_values = [dacl_flag].map(&:to_ber).to_ber_sequence.to_s.to_ber
