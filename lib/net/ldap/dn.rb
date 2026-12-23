@@ -1,4 +1,5 @@
 # -*- ruby encoding: utf-8 -*-
+require 'stringio'
 
 ##
 # Objects of this class represent an LDAP DN ("Distinguished Name"). A DN
@@ -43,7 +44,7 @@ class Net::LDAP::DN
   def each_pair
     state = :key
     key = StringIO.new
-    value = StringIO.new
+    value = StringIO.new(+"")
     hex_buffer = ""
 
     @dn.each_char do |char|
@@ -83,7 +84,7 @@ class Net::LDAP::DN
           state = :key
           yield key.string.strip, value.string
           key = StringIO.new
-          value = StringIO.new;
+          value = StringIO.new(+"")
         else
           state = :value_normal
           value << char
@@ -95,7 +96,7 @@ class Net::LDAP::DN
           state = :key
           yield key.string.strip, value.string
           key = StringIO.new
-          value = StringIO.new;
+          value = StringIO.new(+"")
         else value << char
         end
       when :value_normal_escape then
@@ -144,7 +145,7 @@ class Net::LDAP::DN
           state = :key
           yield key.string.strip, value.string
           key = StringIO.new
-          value = StringIO.new;
+          value = StringIO.new(+"")
         else raise Net::LDAP::InvalidDNError, "DN badly formed"
         end
       when :value_hexstring_hex then
@@ -161,7 +162,7 @@ class Net::LDAP::DN
           state = :key
           yield key.string.strip, value.string
           key = StringIO.new
-          value = StringIO.new;
+          value = StringIO.new(+"")
         else raise Net::LDAP::InvalidDNError, "DN badly formed"
         end
       else raise Net::LDAP::InvalidDNError, "Fell out of state machine"
