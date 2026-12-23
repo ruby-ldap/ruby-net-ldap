@@ -158,6 +158,13 @@ class TestFilterRSpec < Test::Unit::TestCase
     end
   end
 
+  def test_extensible_match_with_oid_and_hyphen
+    assert_equal "\xA9\x0C\x82\x072.5.4.3\x83\x01x".b,
+                 Net::LDAP::Filter.construct("(2.5.4.3:=x)").to_ber
+    assert_equal "\xA9\x10\x81\x07my-rule\x82\x02cn\x83\x01x".b,
+                 Net::LDAP::Filter.construct("(cn:my-rule:=x)").to_ber
+  end
+
   def test_apostrophes
     assert_equal "(uid=O'Keefe)", Net::LDAP::Filter.construct("uid=O'Keefe").to_rfc2254
   end

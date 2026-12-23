@@ -531,7 +531,7 @@ class Net::LDAP::Filter
     when :ex
       seq = []
 
-      unless @left =~ /^([-;\w]*)(:dn)?(:(\w+|[.\w]+))?$/
+      unless @left =~ /\A([-;.\w]*)(:dn)?(:([-.\w]+))?\z/
         raise Net::LDAP::BadAttributeError, "Bad attribute #{@left}"
       end
       type, dn, rule = $1, $2, $4
