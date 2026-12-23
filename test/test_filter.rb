@@ -178,6 +178,12 @@ class TestFilterRSpec < Test::Unit::TestCase
     assert_equal Net::LDAP::Filter.eq('dn', '*f\2Aoo*'), Net::LDAP::Filter.contains('dn', 'f*oo')
   end
 
+  def test_only_wildcards_is_presence_test
+    presence = Net::LDAP::Filter.present("cn").to_ber
+    assert_equal presence, Net::LDAP::Filter.contains("cn", "").to_ber
+    assert_equal presence, Net::LDAP::Filter.eq("cn", "**").to_ber
+  end
+
   def test_escape
     # escapes nul, *, (, ) and \\
     assert_equal "\\00\\2A\\28\\29\\5C", Net::LDAP::Filter.escape("\0*()\\")

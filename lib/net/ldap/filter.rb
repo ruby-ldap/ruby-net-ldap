@@ -488,7 +488,7 @@ class Net::LDAP::Filter
   def to_ber
     case @op
     when :eq
-      if @right == "*" # presence test
+      if @right.to_s =~ /\A[*]+\z/ # presence test
         @left.to_s.to_ber_contextspecific(7)
       elsif @right.to_s =~ /[*]/ # substring
         # Parsing substrings is a little tricky. We use String#split to
