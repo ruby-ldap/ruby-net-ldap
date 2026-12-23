@@ -1305,7 +1305,8 @@ class Net::LDAP
   # Mask auth password
   def inspect
     inspected = super
-    inspected.gsub! @auth[:password], "*******" if @auth[:password]
+    # Match the inspected form, which escapes quotes, backslashes etc.
+    inspected.gsub! @auth[:password].inspect, '"*******"' if @auth[:password]
     inspected
   end
 
