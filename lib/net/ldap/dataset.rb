@@ -81,7 +81,7 @@ class Net::LDAP::Dataset < Hash
   # compatible with both 1.8.6 and 1.8.7.
   def value_is_binary?(value) # :nodoc:
     value = value.to_s
-    return true if value[0] == ?: or value[0] == ?<
+    return true if value.start_with?(" ", ":", "<") || value.end_with?(" ")
     value.each_byte { |byte| return true if (byte < 32) || (byte > 126) }
     false
   end
@@ -113,6 +113,15 @@ class Net::LDAP::Dataset < Hash
     end
 
     ##
+    # Decodes a base64-encoded value. Like values received from a server, it
+    # is tagged as UTF-8 unless it contains binary data.
+    def decode_base64(value)
+      decoded = value.unpack('m').shift.force_encoding('UTF-8')
+      decoded.valid_encoding? ? decoded : decoded.b
+    end
+    private :decode_base64
+
+    ##
     # Reads an object that returns data line-wise (using #gets) and parses
     # LDIF data into a Dataset object.
     def read_ldif(io)
@@ -140,7 +149,7 @@ class Net::LDAP::Dataset < Hash
             # $1 is a colon if the dn-value is base-64 encoded
             # $' is the dn-value
             # Avoid the Base64 class because not all Ruby versions have it.
-            dn = ($1 == ":") ? $'.unpack('m').shift : $'
+            dn = ($1 == ":") ? decode_base64($') : $'
             ds[dn] = Hash.new { |k, v| k[v] = [] }
             yield :dn, dn if block_given?
           elsif line.empty?
@@ -151,7 +160,7 @@ class Net::LDAP::Dataset < Hash
             # $2 is a colon iff the attr-value is base-64 encoded
             # $' is the attr-value
             # Avoid the Base64 class because not all Ruby versions have it.
-            attrvalue = ($2 == ":") ? $'.unpack('m').shift : $'
+            attrvalue = ($2 == ":") ? decode_base64($') : $'
             ds[dn][$1.downcase.to_sym] << attrvalue
             yield :attr, [$1.downcase.to_sym, attrvalue] if block_given?
           end
