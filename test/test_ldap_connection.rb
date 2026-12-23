@@ -636,6 +636,21 @@ class TestLDAPConnectionInstrumentation < Test::Unit::TestCase
     assert unread.empty?, "should not have any leftover unread messages"
   end
 
+  def test_delete_with_control_codes
+    ber = Net::BER::BerIdentifiedArray.new([Net::LDAP::ResultCodeSuccess, "", ""])
+    ber.ber_identifier = Net::LDAP::PDU::DeleteResponse
+    packet = nil
+    socket = flexmock("socket")
+    socket.should_receive(:read_ber).and_return([1, ber])
+    socket.should_receive(:write).and_return { |data| packet = data }
+    connection = Net::LDAP::Connection.new(socket: socket)
+
+    connection.delete(dn: "cn=x", control_codes: [[Net::LDAP::LDAPControls::DELETE_TREE, true]])
+
+    control = [Net::LDAP::LDAPControls::DELETE_TREE.to_ber, true.to_ber].to_ber_sequence
+    assert_equal [1.to_ber, "cn=x".to_ber_application_string(10), [control].to_ber_contextspecific(0)].to_ber_sequence, packet
+  end
+
   def test_add_with_controls
     dacl_flag = 0x4 # DACL_SECURITY_INFORMATION
     control_values = [dacl_flag].map(&:to_ber).to_ber_sequence.to_s.to_ber
