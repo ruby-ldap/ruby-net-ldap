@@ -306,6 +306,8 @@ class Net::LDAP
     3 => :string, # SearchFilter-extensible
     4 => :string, # SearchFilter-extensible
     7 => :string, # serverSaslCreds
+    10 => :string, # ExtendedResponse responseName
+    11 => :string, # ExtendedResponse responseValue
   }
   constructed = {
     0 => :array, # RFC-2251 Control and Filter-AND
@@ -323,14 +325,7 @@ class Net::LDAP
     :constructed => constructed,
   }
 
-  universal = {
-    constructed: {
-      107 => :string, # ExtendedResponse
-    },
-  }
-
   AsnSyntax = Net::BER.compile_syntax(:application => application,
-                                      :universal => universal,
                                       :context_specific => context_specific)
 
   DefaultHost = "127.0.0.1"
