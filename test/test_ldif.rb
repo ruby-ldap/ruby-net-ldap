@@ -101,4 +101,22 @@ class TestLdif < Test::Unit::TestCase
 
     assert_equal "version: 1", ds.to_ldif_string.chomp
   end
+
+  def test_leading_and_trailing_spaces_round_trip
+    entry = Net::LDAP::Entry.new("cn=test")
+    entry[:description] = [" leading", "trailing ", " "]
+    assert_equal ["dn: cn=test", "description:: IGxlYWRpbmc=", "description:: dHJhaWxpbmcg", "description:: IA=="],
+                 entry.to_ldif.lines.map(&:chomp)
+    assert_equal entry, Marshal.load(Marshal.dump(entry))
+  end
+
+  def test_utf8_and_binary_values_round_trip
+    entry = Net::LDAP::Entry.new("cn=test")
+    entry[:cn] = ["M\u00FCller"]
+    entry[:objectguid] = ["\xD0\x7E\xB9\x5C".b]
+    loaded = Marshal.load(Marshal.dump(entry))
+    assert_equal entry, loaded
+    assert_equal Encoding::UTF_8, loaded[:cn].first.encoding
+    assert_equal Encoding::BINARY, loaded[:objectguid].first.encoding
+  end
 end
