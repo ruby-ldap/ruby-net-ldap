@@ -216,6 +216,22 @@ class TestFilterRSpec < Test::Unit::TestCase
     assert_equal "(objectclass=#{escaped}*#{escaped}*#{escaped})", filter.to_s
   end
 
+  def test_unescape_multibyte_characters
+    expected = "\xA3\x0B\x04\x02cn\x04\x05M\xC3\xBCll".b
+    assert_equal expected, Net::LDAP::Filter.eq("cn", "M\\C3\\BCll").to_ber
+    assert_equal expected, Net::LDAP::Filter.construct("(cn=M\\c3\\bcll)").to_ber
+    # mixed with an unescaped multibyte character
+    assert_equal "\xA3\x0A\x04\x02cn\x04\x04\xC3\xBC\xC3\xBC".b,
+                 Net::LDAP::Filter.eq("cn", "\u00FC\\C3\\BC").to_ber
+  end
+
+  def test_unescape_binary_value
+    guid = ["d07eb95c30342b49b74432336fb46909"].pack("H*")
+    escaped = guid.unpack("C*").map { |octet| format("\\%02x", octet) }.join
+    assert_equal "\xA3\x1E\x04\nobjectGUID\x04\x10".b + guid,
+                 Net::LDAP::Filter.eq("objectGUID", escaped).to_ber
+  end
+
   def test_unescape_fixnums
     filter = Net::LDAP::Filter.eq("objectclass", 3)
     assert_equal "\xA3\x10\x04\vobjectclass\x04\x013".b, filter.to_ber
