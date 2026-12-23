@@ -1,5 +1,4 @@
 require_relative 'test_helper'
-require_relative '../lib/net/ldap/dn'
 
 class TestDN < Test::Unit::TestCase
   def test_escape
@@ -53,5 +52,16 @@ class TestDN < Test::Unit::TestCase
       dn = Net::LDAP::DN.new(input)
       assert_raises(Net::LDAP::InvalidDNError) { dn.to_a }
     end
+  end
+
+  def test_to_a_multibyte_with_other_default_external_encoding
+    default_external = Encoding.default_external
+    verbose, $VERBOSE = $VERBOSE, nil
+    Encoding.default_external = Encoding::US_ASCII
+    assert_equal ["cn", "M\u00FCller"], Net::LDAP::DN.new("cn=M\\C3\\BCller").to_a
+    assert_equal ["cn", "\u00FC\u00FC"], Net::LDAP::DN.new("cn=\\C3\\BC\u00FC").to_a
+  ensure
+    Encoding.default_external = default_external
+    $VERBOSE = verbose
   end
 end
