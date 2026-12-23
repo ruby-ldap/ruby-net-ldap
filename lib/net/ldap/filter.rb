@@ -652,7 +652,11 @@ class Net::LDAP::Filter
     if right.length == 16 && right.encoding == Encoding::BINARY
       right
     else
-      right.to_s.gsub(/\\([a-fA-F\d]{2})/) { [$1.hex].pack("U") }
+      # Each escape sequence stands for a single octet (RFC 4515, section 3),
+      # so replace them in the binary representation of the string.
+      unescaped = right.b.gsub(/\\([a-fA-F\d]{2})/) { $1.hex.chr }
+      unescaped.force_encoding(right.encoding)
+      unescaped.valid_encoding? ? unescaped : unescaped.b
     end
   end
   private :unescape
